@@ -1,75 +1,55 @@
-$ErrorActionPreference = 'Stop'
+param([string]$PluginDir = (Join-Path $env:ProgramData 'aviutl2\Plugin\SYNC_ScreenLayout'))
 
+$ErrorActionPreference = 'Stop'
 $packageName = 'SYNC_ScreenLayout'
 $projectDir = Split-Path -Parent $PSScriptRoot
-$pluginDir = 'C:\ProgramData\aviutl2\Plugin\SYNC_ScreenLayout'
-$workDir = Join-Path $PSScriptRoot $packageName
 $zipFile = Join-Path $PSScriptRoot "$packageName.zip"
 
 $packageFiles = @(
-  @{
-    Source = Join-Path $pluginDir 'SYNC_ScreenLayout_Filter.aux2'
-    Destination = 'SYNC_ScreenLayout_Filter.aux2'
-    Description = 'filter plugin'
-  },
-  @{
-    Source = Join-Path $pluginDir 'sk4d.dll'
-    Destination = 'sk4d.dll'
-    Description = 'Skia runtime'
-  },
-  @{
-    Source = Join-Path $projectDir 'CODEX_AUTOMATION.md'
-    Destination = 'CODEX_AUTOMATION.md'
-    Description = 'Codex operation guide and production knowledge'
-  }
+  @{ Base = $PluginDir;  Name = 'SYNC_ScreenLayout_Filter.aux2' },
+  @{ Base = $PluginDir;  Name = 'sk4d.dll' },
+  @{ Base = $projectDir; Name = 'README.md' },
+  @{ Base = $projectDir; Name = 'CODEX_AUTOMATION.md' },
+  @{ Base = $projectDir; Name = 'LICENSES\README.md' },
+  @{ Base = $projectDir; Name = 'LICENSES\Skia4Delphi.txt' },
+  @{ Base = $projectDir; Name = 'LICENSES\Skia.txt' },
+  @{ Base = $projectDir; Name = 'LICENSES\ColorPicker.txt' }
 )
 
 foreach ($item in $packageFiles) {
-  if (-not (Test-Path -LiteralPath $item.Source -PathType Leaf)) {
-    Write-Host "$($item.Description) not found:"
-    Write-Host "  $($item.Source)"
-    Write-Host 'Build Release and ensure CODEX_AUTOMATION.md exists in the project root, then run this batch again.'
-    exit 1
+  $source = Join-Path $item.Base $item.Name
+  if (-not (Test-Path -LiteralPath $source -PathType Leaf) -or
+      (Get-Item -LiteralPath $source).Length -eq 0) {
+    throw "Package input is missing or empty: $source"
   }
 }
 
-# Restrict recursive cleanup to the staging folder directly under Setup.
-$expectedWorkDir = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot $packageName))
-if ([IO.Path]::GetFullPath($workDir) -ne $expectedWorkDir) {
-  throw 'Unexpected package staging directory.'
-}
-if (Test-Path -LiteralPath $workDir) {
-  $existingWorkDir = Get-Item -LiteralPath $workDir
-  if ($existingWorkDir.FullName -ne $expectedWorkDir -or
-      ($existingWorkDir.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
-    throw 'Package staging directory must be a regular directory under Setup.'
-  }
-  Remove-Item -LiteralPath $workDir -Recurse -Force
-}
-
-if (Test-Path -LiteralPath $zipFile) {
-  Remove-Item -LiteralPath $zipFile -Force
-}
-
+# The catalog expects one top-level plugin folder in an archive with a stable name.
+$stagingRoot = Join-Path $PSScriptRoot ('.package-' + [Guid]::NewGuid().ToString('N'))
+New-Item -ItemType Directory -Path $stagingRoot | Out-Null
 try {
-  New-Item -ItemType Directory -Path $workDir -Force | Out-Null
-
+  $workDir = Join-Path $stagingRoot $packageName
+  $stagingZip = Join-Path $stagingRoot "$packageName.zip"
+  New-Item -ItemType Directory -Path (Join-Path $workDir 'LICENSES') | Out-Null
   foreach ($item in $packageFiles) {
-    $destination = Join-Path $workDir $item.Destination
-    $destinationDir = Split-Path -Parent $destination
-    if (-not (Test-Path -LiteralPath $destinationDir)) {
-      New-Item -ItemType Directory -Path $destinationDir -Force | Out-Null
-    }
-    Copy-Item -LiteralPath $item.Source -Destination $destination -Force
+    Copy-Item -LiteralPath (Join-Path $item.Base $item.Name) -Destination (Join-Path $workDir $item.Name)
   }
 
-  Compress-Archive -Path $workDir -DestinationPath $zipFile -Force
+  Compress-Archive -Path $workDir -DestinationPath $stagingZip
+  if (Test-Path -LiteralPath $zipFile) {
+    [IO.File]::Replace($stagingZip, $zipFile, (Join-Path $stagingRoot 'previous.zip'))
+  }
+  else {
+    [IO.File]::Move($stagingZip, $zipFile)
+  }
 }
 finally {
-  if (Test-Path -LiteralPath $workDir) {
-    Remove-Item -LiteralPath $workDir -Recurse -Force
+  # Only remove the unique staging directory created by this invocation.
+  $stagingItem = Get-Item -LiteralPath $stagingRoot
+  if ($stagingItem.FullName -eq [IO.Path]::GetFullPath($stagingRoot) -and
+      -not ($stagingItem.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+    Remove-Item -LiteralPath $stagingItem.FullName -Recurse -Force
   }
 }
 
-Write-Host 'Created:'
-Write-Host "  $zipFile"
+Write-Output "Created $zipFile"

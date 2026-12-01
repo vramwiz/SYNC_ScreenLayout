@@ -3,7 +3,7 @@ unit TextRendererSkiaBootstrap;
 
 interface
 
-// このユニットを含むEXEまたはDLLと同じ場所のSkiaランタイムを返す。
+// 同梱Skiaの絶対パスを返す。単体アプリの開発時はソースツリーも参照する。
 function BundledSkiaRuntimeFileName: string;
 
 implementation
@@ -38,7 +38,8 @@ var
 begin
   ModulePath := ModuleDirectory;
   Result := ModulePath + 'sk4d.dll';
-  if FileExists(Result) then
+  // プラグインのDLL欠落時は、ホストの作業フォルダーにある別のSkiaで代用しない。
+  if IsLibrary or FileExists(Result) then
     Exit;
 
   // DPR単体実行やビルド後コピー前のデバッグでは、ソースツリー内を使用する。

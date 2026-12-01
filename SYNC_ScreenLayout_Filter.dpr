@@ -4,7 +4,9 @@
 
 {$ALIGN 8}
 
+
 uses
+  System.Skia in 'Win64\SkiaOverride\System.Skia.pas',
   System.SysUtils,
   System.IOUtils,
   Winapi.Windows,

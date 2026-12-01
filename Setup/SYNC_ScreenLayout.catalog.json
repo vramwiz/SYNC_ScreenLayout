@@ -12,7 +12,7 @@
         "type": "不明",
         "isCustom": true,
         "copyrights": [],
-        "licenseBody": ""
+        "licenseBody": "本体のライセンスの指定はありません。同梱・組み込みライブラリのライセンスは ZIP 内の LICENSES/README.md をご覧ください。"
       }
     ],
     "tags": [
@@ -54,6 +54,16 @@
       ]
     },
     "version": [
+      {
+        "version": "v1.0.8",
+        "release_date": "2026-12-01",
+        "file": [
+          {
+            "path": "{pluginsDir}/SYNC_ScreenLayout/SYNC_ScreenLayout_Filter.aux2",
+            "XXH3_128": "7d96b70e75e46f49189f11bd3473784c"
+          }
+        ]
+      },
       {
         "version": "v1.0.0",
         "release_date": "2026-09-06",

@@ -17,10 +17,9 @@ type
 implementation
 
 uses
-  TextRendererSkiaBootstrap,
+  System.SysUtils,
   System.Skia,
   System.Skia.API,
-  System.SysUtils,
   Winapi.Windows;
 
 var
@@ -28,6 +27,16 @@ var
   RuntimeLibraryHandle: HMODULE;
   RuntimeLock: TRTLCriticalSection;
   RuntimeReferenceCount: Integer;
+
+// プラグインでは生成版Skiaを使い、単体アプリではDelphi標準のAPI参照を解放する。
+procedure FinalizeSkia;
+begin
+  {$IF Declared(InitializeDeferredSkia)}
+  FinalizeDeferredSkia;
+  {$ELSE}
+  SkFinalize;
+  {$ENDIF}
+end;
 
 class procedure TTextRendererSkiaRuntime.Acquire(const ALibraryFileName: string);
 var
@@ -72,12 +81,15 @@ begin
         'Windowsエラー: %d (0x%.8x)'#13#10 + '%s'#13#10#13#10 + '%s',
         [ExpandedFileName, ErrorCode, ErrorCode, SysErrorMessage(ErrorCode), ErrorHint]);
     end;
-    Stage := 'SkInitialize（Skia APIの接続）';
     try
-      // Delphi 37 does not initialize the dynamically bound Skia API from the
-      // System.Skia.API unit initialization section. Bind its entry points
-      // before TSkGraphics calls sk4d_graphics_init.
+      {$IF Declared(InitializeDeferredSkia)}
+      // DLLのロード後にSkia APIとコールバックを初期化する。
+      Stage := 'InitializeDeferredSkia（Skiaクラスの遅延初期化）';
+      InitializeDeferredSkia;
+      {$ELSE}
+      Stage := 'SkInitialize（Skia APIの接続）';
       SkInitialize;
+      {$ENDIF}
       Stage := 'TSkGraphics.Init（描画エンジンの初期化）';
       TSkGraphics.Init;
       RuntimeFileName := ExpandedFileName;
@@ -89,7 +101,7 @@ begin
           '段階: %s'#13#10 + '対象: %s'#13#10 + '例外: %s'#13#10 + '%s',
           [Stage, ExpandedFileName, E.ClassName, E.Message]);
         try
-          SkFinalize;
+          FinalizeSkia;
         except
           // 後始末の例外で最初の失敗情報を上書きしない。
         end;
@@ -126,10 +138,13 @@ begin
     try
       TSkGraphics.PurgeAllCaches;
     finally
-      SkFinalize;
-      FreeLibrary(RuntimeLibraryHandle);
-      RuntimeLibraryHandle := 0;
-      RuntimeFileName := '';
+      try
+        FinalizeSkia;
+      finally
+        FreeLibrary(RuntimeLibraryHandle);
+        RuntimeLibraryHandle := 0;
+        RuntimeFileName := '';
+      end;
     end;
   finally
     LeaveCriticalSection(RuntimeLock);

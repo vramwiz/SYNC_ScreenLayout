@@ -37,7 +37,7 @@
         <Base>true</Base>
     </PropertyGroup>
     <PropertyGroup Condition="'$(Base)'!=''">
-        <DCC_UnitSearchPath>Source\Layers\List;Source\Layers\Operations;Source\Layers\Clipboard;Source\Core\Commands\Layer\Group;Source\Core\Commands\Layer\Transform;Lib\VerticalScrollBar;Lib\ColorPicker;Lib\InputMethod;Source\Core\Commands\Layer;Source\Core\Commands\Shape;Source\Core\Commands\Text;Source\ObjectProperties;Source\ObjectProperties\Color;Source\ObjectProperties\Filters;Source\ObjectProperties\Geometry;Source\Rendering\Paint;$(DCC_UnitSearchPath)</DCC_UnitSearchPath>
+        <DCC_UnitSearchPath>$(MSBuildProjectDirectory)\Win64\SkiaOverride;Source\Layers\List;Source\Layers\Operations;Source\Layers\Clipboard;Source\Core\Commands\Layer\Group;Source\Core\Commands\Layer\Transform;Lib\VerticalScrollBar;Lib\ColorPicker;Lib\InputMethod;Source\Core\Commands\Layer;Source\Core\Commands\Shape;Source\Core\Commands\Text;Source\ObjectProperties;Source\ObjectProperties\Color;Source\ObjectProperties\Filters;Source\ObjectProperties\Geometry;Source\Rendering\Paint;$(DCC_UnitSearchPath)</DCC_UnitSearchPath>
         <DCC_DcuOutput>$(MSBuildProjectDirectory)\$(Platform)\$(ProjectName)\$(Config)\DCU</DCC_DcuOutput>
         <ScreenLayoutPluginDir Condition="'$(ScreenLayoutPluginDir)'==''">$(ProgramData)\aviutl2\Plugin\SYNC_ScreenLayout</ScreenLayoutPluginDir>
         <GenDll>true</GenDll>
@@ -51,7 +51,7 @@
     </PropertyGroup>
     <PropertyGroup Condition="'$(Platform)'=='Win64'">
         <DCC_ExeOutput>$(ScreenLayoutPluginDir)\</DCC_ExeOutput>
-        <PreBuildEvent><![CDATA[if not exist "$(ScreenLayoutPluginDir)" mkdir "$(ScreenLayoutPluginDir)"]]></PreBuildEvent>
+        <PreBuildEvent><![CDATA[powershell -NoProfile -ExecutionPolicy Bypass -File "$(MSBuildProjectDirectory)\Scripts\PrepareSkiaUnit.ps1" -BdsRoot "$(BDS)" -ProjectRoot "$(MSBuildProjectDirectory)" && if not exist "$(ScreenLayoutPluginDir)" mkdir "$(ScreenLayoutPluginDir)"]]></PreBuildEvent>
         <PreBuildEventIgnoreExitCode>False</PreBuildEventIgnoreExitCode>
         <PostBuildEvent><![CDATA[copy /Y "$(MSBuildProjectDirectory)\Lib\Skia\Win64\sk4d.dll" "$(ScreenLayoutPluginDir)\sk4d.dll" || exit /b 1
 copy /Y "$(ScreenLayoutPluginDir)\$(ProjectName).dll" "$(ScreenLayoutPluginDir)\$(ProjectName).aux2" && del /Q "$(ScreenLayoutPluginDir)\$(ProjectName).dll"]]></PostBuildEvent>

@@ -1,20 +1,21 @@
 # SYNC_ScreenLayout
 
-SYNC_ScreenLayoutは、AviUtl2で画面レイアウトを作成・編集するためのWin64プラグインです。同じ編集画面をAviUtl2なしで起動できる `ScreenDesignMaker` も同梱しています。
+SYNC_ScreenLayout は、AviUtl ExEdit2 の映像に文字、図形、線、画像を重ねて編集できる Win64 プラグインです。映像を参照しながら、サムネイルやテロップの配置を調整できます。
 
-## ドキュメント
+## インストールと更新
 
-- 利用できる機能と操作方法: このREADME
-- 開発再開時の設計方針・規約・将来計画: [note.md](note.md)
-- 実装状況の時点記録: [HISTORY.md](HISTORY.md)
+AviUtl ExEdit2 2.1.10 以降が必要です。カタログでは「SYNC ScreenLayout」を選んでください。
 
-## 起動形態
+手動で導入・更新する場合は、AviUtl2 を終了して [GitHub Releases](https://github.com/vramwiz/SYNC_ScreenLayout/releases/latest) からダウンロードした **SYNC_ScreenLayout.zip** を展開し、中にある `SYNC_ScreenLayout` フォルダーを `C:\ProgramData\aviutl2\Plugin` に配置します。
 
-- AviUtl2プラグイン: `SYNC_ScreenLayout_Filter.dpr` / `SYNC_ScreenLayout_Filter.dproj`
-- 単独デバッグアプリ: `ScreenDesignMaker.dpr` / `ScreenDesignMaker.dproj`
+- `SYNC_ScreenLayout_Filter.aux2` と `sk4d.dll` は同じフォルダーに置きます。
+- 旧版から更新する場合は、既存の `SYNC_ScreenLayout_Filter.auf2` をプラグインの走査対象外へ移します。配置後に AviUtl2 を起動します。
 
-ScreenDesignMakerでは「ファイル」メニューから専用version 15 Document JSONを読み書きできます。AviUtl2プラグインでは、ホストと受け渡す配置データを編集します。
-ScreenDesignMakerはPer-Monitor V2 DPI対応で、Windowsの表示倍率に合わせてVCLが再レイアウトし、文字を実解像度で描画します。
+## 使い方
+
+1. AviUtl2 で「SYNC」から「画面レイアウト」をフィルターとして追加します。
+2. 再生を止め、対象オブジェクトの区間内で「編集」を押します。
+3. 左側のツールで文字や図形を配置し、右側で色、線、効果を調整します。編集結果は AviUtl2 のプロジェクトに保存されます。
 
 ### AviUtl2で参照背景を使う
 
@@ -29,12 +30,6 @@ CLIを自動検出できない場合は、環境変数 `CODEX_PIPE_EXE` にCLI�
 指示とレイアウト、プレビューに必要な画像はCodexへ送られます。適用は編集画面に反映され、Undoできます。
 編集中の操作を止めるときは「停止」を押します。適用済みの変更は画面に残ります。
 
-### プラグインを更新する
-
-Win64 Debug／Releaseビルドは `C:\ProgramData\aviutl2\Plugin\SYNC_ScreenLayout` に
-`SYNC_ScreenLayout_Filter.aux2` と `sk4d.dll` を配置します。対応するAviUtl2はv2.1.10以降です。
-旧版から手動更新する場合は、AviUtl2を終了して `SYNC_ScreenLayout_Filter.auf2` をプラグインの走査対象から外してから配置します。
-
 ## 基本操作
 
 - キャンバス移動: マウス中ボタンドラッグ
@@ -46,7 +41,7 @@ Win64 Debug／Releaseビルドは `C:\ProgramData\aviutl2\Plugin\SYNC_ScreenLayo
 - 複数選択の整列・均等配置: 右クリック「整列と均等配置」
 - Undo / Redo: 編集操作、フィルター、グループ、グラデーション編集などに対応
 
-## プロジェクト概要
+## 主な機能
 
 ### パターン
 
@@ -61,8 +56,6 @@ Win64 Debug／Releaseビルドは `C:\ProgramData\aviutl2\Plugin\SYNC_ScreenLayo
 - 選択中の図形・文字・線へ適用します。作成ツール使用中や選択なしでは次回作成用の設定になります。
 - 複数選択とドラッグ編集はUndo／Redoに対応し、保存には模様の種類・数値・色だけを含めます。
 
-仮仕様・制限と実機確認事項は[note.md](note.md)を参照してください。
-
 ### テクスチャ
 
 色パネルの右端のテクスチャアイコンを選び、表示された画像領域へ1ファイルをドロップしてください。
@@ -75,17 +68,6 @@ Win64 Debug／Releaseビルドは `C:\ProgramData\aviutl2\Plugin\SYNC_ScreenLayo
 - 画像を埋め込んで保存するため、元ファイルを移動・削除しても保持されます。置換や直接操作はUndo／Redoに対応します。
 
 キャンバスへの通常の画像D&Dは、従来どおり画像レイヤーを追加します。テクスチャの仮仕様・制限は[note.md](note.md)を参照してください。
-
-## プロジェクト構成の背景
-
-- 元はMIF互換アプリとして開発し、SVG書き込みまで実装した段階でAviUtl2プラグインを同じ
-  プロジェクトから作る構成にした。
-- アプリとプラグインで共通化できる範囲が少なく、2つのモード切替も複雑になったため、現在は
-  プロジェクトを分離している。
-- このリポジトリはAviUtl2の画面レイアウトプラグイン専用とし、もう一方は単独アプリとして扱う。
-- このプラグインは、シリアライズされた配置データをもとに画面レイアウトを表示・編集し、
-  編集結果を再びシリアライズしてAviUtl2へ返す。
-- 単独アプリ向けのMIF／SVGファイル入出力と、MIF互換／標準の編集モード切替は持たない。
 
 ### オブジェクトのコピー・貼り付け・削除
 
@@ -353,7 +335,6 @@ Win64 Debug／Releaseビルドは `C:\ProgramData\aviutl2\Plugin\SYNC_ScreenLayo
 - 線方向と線幅方向は線オブジェクト用で、点は色プレビューから編集する。
   曲線や角では近似描画になるため、自己交差や鋭角では色の段差が生じる場合がある。
 - 編集はUndo／Redo、複製、version 15 JSON保存・復元へ反映する。
-- 仮仕様と制約の詳細は[note.md](note.md)の「グラデーション拡張」を参照する。
 
 
 ### フィルター
@@ -362,7 +343,7 @@ Win64 Debug／Releaseビルドは `C:\ProgramData\aviutl2\Plugin\SYNC_ScreenLayo
 - フィルター一覧から追加、削除、有効／無効、並べ替え、主要値の変更ができる。
 - 縁取り幅、影の相対位置、ぼかし範囲はキャンバス上の効果枠とハンドルから直接編集できる。
 - フィルターの順序、状態、設定値は複製、グループ操作、Undo／Redo、version 15 JSONへ引き継がれる。
-# Codexから編集画面を操作する
+## Codexから編集画面を操作する
 
 ScreenDesignMakerまたはAviUtl2の「画面レイアウト - 編集」を開いている間は、専用Named Pipeから
 現在のDocumentを取得し、検証後の変更を1回のUndo単位で反映できる。Codexへ操作させる場合は、最初に
@@ -371,3 +352,7 @@ ScreenDesignMakerまたはAviUtl2の「画面レイアウト - 編集」を開�
 背景と合成画像の取得、未適用案の画像プレビュー、文字計測、フォント一覧、配置範囲、文字・装飾の
 作成例も取得できる。Codexが画像を見て人物や余白を判断し、編集可能な文字・図形として配置する。
 参照背景が変わった場合も古い配置案を検出し、画像を取得し直してから編集する。
+
+## ライセンス
+
+Skia4Delphi、Skia、ColorPicker の著作権表示とライセンス全文を記載しています。[同梱・組み込みライブラリのライセンス](LICENSES/README.md)

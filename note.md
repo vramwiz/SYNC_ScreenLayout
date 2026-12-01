@@ -1,5 +1,11 @@
 # SYNC_ScreenLayout 開発ノート
 
+- v1.0.8では、AviUtl2のDLLロード中に発生し得る起動時エラーへの対策として、Skiaのクラス初期化を
+  `InitializePlugin` まで遅らせた。編集画面と描画状態を破棄してから `UninitializePlugin` でSkiaを解放する。
+  プラグインは同じフォルダーにある `sk4d.dll` を使う。
+- 大きくなったキャンバス表示・入力、文書、属性欄は責務ごとに実装を `.inc` へ分けた。
+  公開型とクラスの実装は同じDelphiユニットに属し、手書きの各ソースファイルは約1500行以内を目安とする。
+
 - AviUtl2用の参照背景取得を編集ボタン押下時の1回に切り替えた。同じカーソル位置で描画を依頼し、
   シーン・起点シーン・フレーム・レイヤー・オブジェクトID・エフェクトIDが一致した入力だけを取得する。
   通常の再生・シーク・出力から背景用のD3D11読み戻しを取り除いた。取得したRGBAはそのフレームの映像合成にも使う。
@@ -273,14 +279,10 @@
 追加機能の過去の検討内容、未実装項目、将来の設計方針は、本ノートの
 「今後追加予定の機能」へ統合済みである。
 
-- `Setup/make_release_zip.bat`は、ReleaseビルドでAviUtl2へ配置したプラグイン本体と`sk4d.dll`を
-  `SYNC_ScreenLayout`ルートフォルダへまとめ、`Setup/SYNC_ScreenLayout.zip`を生成する。
-  `CODEX_AUTOMATION.md`も同じフォルダへ同梱し、別環境のCodexへ操作仕様と実制作の知識を配布する。
-  ガイドはプロジェクト直下の最新版を取得し、存在しなければZIP作成を失敗させる。
-  `Setup/SYNC_ScreenLayout.catalog.json`はGitHub Releaseから同名ZIPを取得し、
-  `{pluginsDir}/SYNC_ScreenLayout`へ配置する。初回カタログ版は`v1.0.0`、2026-09-06とし、
-  主プラグインのXXH3-128で検出する。ライセンス宣言、カタログ画像、公開済みGitタグがないため、
-  ライセンスは「不明」、画像は未指定としている。正式公開時は公開したZIPからハッシュを再確認する。
+- `Setup/make_release_zip.bat`は、Releaseのプラグイン本体と`sk4d.dll`、`README.md`、
+  `CODEX_AUTOMATION.md`、`LICENSES`を`SYNC_ScreenLayout`フォルダーにまとめる。
+  配置先と別のビルド出力から作る場合は`-PluginDir`を渡す。カタログは同名の`SYNC_ScreenLayout.zip`を
+  取得して`{pluginsDir}/SYNC_ScreenLayout`へ配置し、主プラグインのXXH3-128で版を判定する。
 - フィルターの色編集対象は、そのフィルターを持つレイヤーが現在の単一選択である間だけ有効とする。
   別のテキストや図形を選択した場合は`ValidateSelectedFilter`で以前のフィルター選択を解除する。
   同じ所有レイヤーでもキャンバス上の本体またはレイヤー一覧の行を選び直した場合はフィルター内選択を解除し、
@@ -936,6 +938,10 @@
 ## 共通ビルドルール
 
 - Delphi 37.0を使用し、対象プラットフォームはWin64とする。
+- プラグインの `.dproj` は、コンパイル前に `Scripts/PrepareSkiaUnit.ps1` を実行し、
+  Delphi 37の `System.Skia.pas` から `Win64/SkiaOverride` に遅延初期化版を生成する。
+  `.dpr` を直接コンパイルする場合は、先にこのスクリプトで遅延初期化版を生成する。
+  Delphi本体のソースと単体アプリのSkia初期化は従来どおりとする。
 - DebugとReleaseの両構成を検証する。
 - コンパイル警告とエラーを確認し、原則として警告0、エラー0で完了とする。
 - プラグインのWin64 Debug／Releaseは `C:\ProgramData\aviutl2\Plugin\SYNC_ScreenLayout` へ出力する。
